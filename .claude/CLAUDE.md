@@ -6,7 +6,7 @@ Personal finance app in C++20/Qt6, built in incremental modules.
 **Module 1:** credit card installment tracking.
 **Module 2 (current):** the Entradas tab, with income entries by source of income.
 
-**GitHub repository:** git@github.com:petrinhu/orcamento-pessoal.git
+**GitHub repository:** git@github.com:petrinhu/PeuBud.git
 
 ## Role and context
 
