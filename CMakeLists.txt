@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(OrcamentoPessoal VERSION 0.1.0 LANGUAGES CXX)
+project(PeuBud VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -304,28 +304,28 @@ set(RESOURCES
     resources/resources.qrc
 )
 
-add_executable(orcamento-pessoal ${SOURCES} ${RESOURCES})
+add_executable(peubud ${SOURCES} ${RESOURCES})
 
 # QXlsx exposes QXLSX_LIBRARY definition for conditional compilation.
 # Só definido quando PEUBUD_HAS_XLSX=ON (DIST-04) — os call-sites
 # (ExportService::toXlsx/toMultiXlsx, ImportService::fromXlsx) já checam
 # `#ifdef QXLSX_LIBRARY` e degradam graciosamente sem essa macro.
 if(PEUBUD_HAS_XLSX)
-    target_compile_definitions(orcamento-pessoal PRIVATE QXLSX_LIBRARY)
+    target_compile_definitions(peubud PRIVATE QXLSX_LIBRARY)
 endif()
 
 # Habilita import PDF se poppler-qt6-devel disponivel (#93)
 if(POPPLER_QT6_FOUND)
-    target_compile_definitions(orcamento-pessoal PRIVATE PEUBUD_HAS_POPPLER)
+    target_compile_definitions(peubud PRIVATE PEUBUD_HAS_POPPLER)
 endif()
 
-target_include_directories(orcamento-pessoal PRIVATE
+target_include_directories(peubud PRIVATE
     src
     ${LIBSECRET_INCLUDE_DIRS}
     ${LIBSODIUM_INCLUDE_DIRS}
 )
 
-target_link_libraries(orcamento-pessoal PRIVATE
+target_link_libraries(peubud PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
@@ -340,21 +340,21 @@ target_link_libraries(orcamento-pessoal PRIVATE
 )
 
 if(PEUBUD_HAS_XLSX)
-    target_link_libraries(orcamento-pessoal PRIVATE QXlsx::QXlsx)
+    target_link_libraries(peubud PRIVATE QXlsx::QXlsx)
 endif()
 
 if(POPPLER_QT6_FOUND)
-    target_link_libraries(orcamento-pessoal PRIVATE PkgConfig::POPPLER_QT6)
+    target_link_libraries(peubud PRIVATE PkgConfig::POPPLER_QT6)
 endif()
 
 # ── Translations (Qt Linguist) ────────────────────────────────────────────────
 set(TS_FILES resources/translations/peubud_en.ts)
-qt_add_lupdate(orcamento-pessoal TS_FILES ${TS_FILES} SOURCES ${SOURCES})
-qt_add_lrelease(orcamento-pessoal
+qt_add_lupdate(peubud TS_FILES ${TS_FILES} SOURCES ${SOURCES})
+qt_add_lrelease(peubud
     TS_FILES ${TS_FILES}
     QM_FILES_OUTPUT_VARIABLE APP_QM_FILES
 )
-qt_add_resources(orcamento-pessoal "i18n"
+qt_add_resources(peubud "i18n"
     PREFIX  "/translations"
     BASE    "${CMAKE_CURRENT_BINARY_DIR}"
     FILES   ${APP_QM_FILES}
@@ -366,7 +366,7 @@ qt_add_resources(orcamento-pessoal "i18n"
 # principal, deixando o QXlsx de fora do FORTIFY).
 
 # Warnings
-target_compile_options(orcamento-pessoal PRIVATE
+target_compile_options(peubud PRIVATE
     -Wall -Wextra -Wpedantic -Wshadow -Wnon-virtual-dtor
 )
 
@@ -392,7 +392,7 @@ endif()
 include(GNUInstallDirs)
 
 # Instalação dos artefatos no destino
-install(TARGETS orcamento-pessoal
+install(TARGETS peubud
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
@@ -427,9 +427,6 @@ install(FILES
     resources/fonts/LICENSE-Inter.txt
     resources/fonts/LICENSE-NotoColorEmoji.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/peubud)
-
-# Renomeia binário instalado para "peubud" (Exec= no .desktop)
-set_target_properties(orcamento-pessoal PROPERTIES OUTPUT_NAME peubud)
 
 # Metadados CPack
 set(CPACK_PACKAGE_NAME            "peubud")

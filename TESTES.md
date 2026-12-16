@@ -37,7 +37,7 @@ sudo pacman -S --needed \
 | **T4 - ASan / UBSan** | ❌ Pendente | `cmake -B build-asan -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -g -O1"` | #75 |
 | **T5 - Dependency Scan** | ❌ Pendente | `trivy fs --scanners vuln .` ou `grype dir:.` | #76 |
 | **T6 - Teste de APIs** | ⏳ Aplicável após #45 (MarketDataService) | testes contra `cotacao.b3.com.br` / `frankfurter.app` / `brapi.dev` (mocks) | #45 + #18 |
-| **T7 - Scanning de Binário** | ❌ Pendente | `checksec --file=build/orcamento-pessoal` | #76 |
+| **T7 - Scanning de Binário** | ❌ Pendente | `checksec --file=build/peubud` | #76 |
 | **T8 - Verificação de Secrets** | ✅ Aprovado (revisão manual) | `gitleaks detect --source . --no-banner` | - |
 | **T9 - Teste de Rede** | ⏳ Aplicável após #45 | timeouts (connect 10s, read 30s), retry backoff exponencial | #45 |
 | **T10 - SQL Injection** | ✅ Aprovado (todas queries usam `bindValue`, sem concatenação) | `grep -rn "QString.*FROM\|INSERT INTO.*+" src/ \| grep -v bindValue` | - |

@@ -60,7 +60,7 @@ sudo pacman -S qt6-base qt6-charts openssl libsecret gcc cmake make
 # All distros
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-./build/orcamento-pessoal
+./build/peubud
 ```
 
 ### Architecture
@@ -127,7 +127,7 @@ sudo pacman -S qt6-base qt6-charts openssl libsecret gcc cmake make
 # Todas as distros
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j$(nproc)
-./build/orcamento-pessoal
+./build/peubud
 ```
 
 ### Arquitetura
