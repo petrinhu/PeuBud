@@ -1,11 +1,11 @@
 # GODS_LAWS.md: Orçamento Pessoal
 
-> Ordens do líder para este projeto. Cada lei tem um gatilho, conferido no momento da ação.
+> The leader's orders for this project. Each law has a trigger, checked at the moment of action.
 
-## Protocolo de uso
+## Usage protocol
 
-1. Antes de agir, confira o índice de gatilhos do `.claude/CLAUDE.md` deste projeto; se um gatilho casa, leia a lei inteira antes do primeiro comando.
-2. Siga o protocolo de uso do `~/.claude/GODS_LAWS.md`. No que este arquivo silencia, vale a lei global; `L-NN` sem prefixo é lei global e `OP-NN` é lei daqui.
+1. Before acting, check the Trigger index in this project's `.claude/CLAUDE.md`; if a trigger matches, read the whole law before the first command.
+2. Follow the Usage protocol in `~/.claude/GODS_LAWS.md`. Where this file is silent, the global law applies; `L-NN` without a prefix is a global law and `OP-NN` is a law of this project.
 
 ---
 
@@ -13,75 +13,75 @@
 
 **Data:** regra permanente.
 
-Decida pela ordem de prioridade do projeto: **Precisão financeira > Robustez > Segurança > UX**.
+Decide by the project's priority order: **Financial precision > Robustness > Security > UX**.
 
 ## OP-02
 
 **Data:** regra permanente.
 
-**Não crie código C++ sem perguntar ao usuário antes.**
+**Do not create C++ code without asking the user first.**
 
 ## OP-03
 
 **Data:** regra permanente.
 
-Siga SOLID. A responsabilidade única (SRP) é a da L-34 global. Além dela:
+Follow SOLID. Single responsibility (SRP) is the one in global L-34. Beyond it:
 
-- **OCP:** deixe o app extensível para novos módulos sem modificar os existentes.
-- **LSP:** faça cada implementação valer no lugar da sua interface sem quebrar comportamento.
-- **ISP:** mantenha as interfaces pequenas e específicas (ICryptoService, ISecretStore, IRepository).
-- **DIP:** dependa de abstrações, não de implementações concretas.
+- **OCP:** keep the app extensible to new modules without modifying the existing ones.
+- **LSP:** make each implementation work in place of its interface without breaking behavior.
+- **ISP:** keep the interfaces small and specific (ICryptoService, ISecretStore, IRepository).
+- **DIP:** depend on abstractions, not on concrete implementations.
 
 ## OP-04
 
 **Data:** regra permanente.
 
-- Guarde valores monetários sempre em **centavos (qint64)**, nunca em float/double.
-- Armazene juros como inteiro: `% × 10000` (ex: 1,5% = 15000).
-- Use `QDate` internamente e `dd/MM/yyyy` na UI.
-- Formate com `centavosParaTexto()` → "R$ 0,00" (o símbolo varia por moeda).
-- Use os IDs assim: 0 = não persistido, -1 = linha TOTAL nas tabelas.
+- Always store monetary values in **cents (qint64)**, never in float/double.
+- Store interest as an integer: `% × 10000` (for example, 1,5% = 15000).
+- Use `QDate` internally and `dd/MM/yyyy` in the UI.
+- Format with `centavosParaTexto()` → "R$ 0,00" (the symbol varies by currency).
+- Use the IDs like this: 0 = not persisted, -1 = TOTAL row in the tables.
 
 ## OP-05
 
 **Data:** regra permanente.
 
-- Escreva toda query SQL com `bindValue`, sem concatenação de strings.
-- Ligue `PRAGMA foreign_keys = ON`, com `ON DELETE CASCADE/SET NULL` nas FKs.
-- Use `PRAGMA journal_mode = MEMORY`, sem journal files em disco.
+- Write every SQL query with `bindValue`, without string concatenation.
+- Turn on `PRAGMA foreign_keys = ON`, with `ON DELETE CASCADE/SET NULL` on the FKs.
+- Use `PRAGMA journal_mode = MEMORY`, with no journal files on disk.
 
 ## OP-06
 
 **Data:** regra permanente.
 
-Mantenha o login e a sessão assim:
+Keep the login and the session like this:
 
-- `#ifdef QT_DEBUG`: só nome, sem senha, último nome salvo via QSettings.
-- Release: nome + senha + checklist (≥8 chars, maiúscula, número).
-- Chave AES armazenada via libsecret (KWallet/GNOME Keyring).
+- `#ifdef QT_DEBUG`: username only, no password, last username saved via QSettings.
+- Release: username + password + checklist (≥8 chars, uppercase letter, digit).
+- AES key stored via libsecret (KWallet/GNOME Keyring).
 
 ## OP-07
 
 **Data:** regra permanente.
 
-Use **APENAS** ferramentas gratuitas, open-source, disponíveis via dnf/apt/pacman. Não sugira PVS-Studio, Coverity, SonarCloud pago, Squish nem qualquer tool com login ou chave paga. Ao recomendar tools, forneça sempre os equivalentes para as 3 distros (dnf/apt/pacman).
+Use **ONLY** free, open-source tools available via dnf/apt/pacman. Do not suggest PVS-Studio, Coverity, paid SonarCloud, Squish or any tool with a login or a paid key. When recommending tools, always give the equivalents for the 3 distros (dnf/apt/pacman).
 
 ## OP-08
 
 **Data:** regra permanente.
 
-Antes de qualquer release, cubra este checklist dentro do portão único da L-35 (o CI do repo), e rode isolado, pela L-50, o que abre janela:
+Before any release, cover this checklist inside the single gate of L-35 (the repo's CI), and run in isolation, per L-50, whatever opens a window:
 
-1. Análise estática: `clang-tidy`, `cppcheck`
+1. Static analysis: `clang-tidy`, `cppcheck`
 2. Sanitizers: ASan, UBSan + `valgrind`
-3. Segurança/CVE/hardening: `checksec`, `grype` ou `trivy`
-4. QA funcional: `ctest`
-5. UX/UI: GammaRay, revisão manual
+3. Security/CVE/hardening: `checksec`, `grype` or `trivy`
+4. Functional QA: `ctest`
+5. UX/UI: GammaRay, manual review
 
-Para cada item, dê o comando exato e a justificativa de por que é crítico.
+For each item, give the exact command and the reason why it is critical.
 
 ## OP-09
 
 **Data:** regra permanente.
 
-Escreva os commits sempre em português.
+Always write commits in Portuguese.
