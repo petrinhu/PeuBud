@@ -22,14 +22,14 @@ from pathlib import Path, PurePosixPath
 
 # What the project adjusts. Patterns: `dir/` is everything under it, `*` stops at the slash and
 # `**/` is any depth. Without `**/` the pattern counts from the root.
-# No test reads these: changing them runs nothing. Tests and code cite them only in comments, which
-# the search below would take for a reading.
-FORA = ("**/*.md", "docs/")
+# Changing these runs nothing. Tests and code cite them only in comments, which the search below
+# would take for a reading. README.md is the exception: CPack reads it, so it is in TUDO.
+FORA = ("**/*.md",)
 CVE = (  # the CI and the file that pins the third-party code: in a PR, only these call for the CVE check
     ".github/", "CMakeLists.txt",
 )
 TUDO = CVE + (  # changing it runs every test
-    "**/CMakeLists.txt", "**/*.cmake", "**/CMake*Presets.json",
+    "README.md", "**/CMakeLists.txt", "**/*.cmake", "**/CMake*Presets.json",
 )
 TESTES = ("tests/**/*.cpp",)
 APOIO = ("tests/",)  # helpers of the tests
@@ -57,8 +57,8 @@ def casa(nome: str, padroes: tuple[str, ...]) -> bool:
 
 
 def eh_texto(nome: str) -> bool:
-    """Known kinds only: code, or an unknown file, is not text even inside docs/."""
-    return bool(re.search(r"\.md\Z|^docs/.*\.(txt|rst|png|jpe?g|gif|svg|webp|pdf)\Z", nome.lower()))
+    """Markdown only: test_package_source_gate packs the whole tree, docs/ included."""
+    return nome.lower().endswith(".md")
 
 
 def ler_leitores() -> dict[str, str]:
