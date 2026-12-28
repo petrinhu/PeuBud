@@ -1,0 +1,15 @@
+# Fake key in the coding guide, shown as an example of what must never be committed.
+294f571002fe9e148e1ab8689fed798a1c8a91ab:CONTRACT.md:generic-api-key:509
+
+# Third-party finance programs kept for reference: sort-key variables and chart-of-accounts text.
+cbed51d4e80a18b215ab5841e10320518103a978:models/gnucash-stable/gnucash-stable/gnucash/gnome/dialog-sx-editor.c:generic-api-key:519
+cbed51d4e80a18b215ab5841e10320518103a978:models/gnucash-stable/gnucash-stable/gnucash/gnome/dialog-sx-editor.c:generic-api-key:528
+cbed51d4e80a18b215ab5841e10320518103a978:models/gnucash-stable/gnucash-stable/gnucash/gnome-utils/gnc-menu-extensions.c:generic-api-key:285
+cbed51d4e80a18b215ab5841e10320518103a978:models/gnucash-stable/gnucash-stable/gnucash/gnome-utils/gnc-tree-view-account.c:generic-api-key:2812
+cbed51d4e80a18b215ab5841e10320518103a978:models/grisbi-master/grisbi-master/src/go-charmap-sel.c:generic-api-key:495
+cbed51d4e80a18b215ab5841e10320518103a978:models/grisbi-master/grisbi-master/src/go-charmap-sel.c:generic-api-key:515
+cbed51d4e80a18b215ab5841e10320518103a978:models/grisbi-master/grisbi-master/src/metatree.c:generic-api-key:4014
+cbed51d4e80a18b215ab5841e10320518103a978:models/grisbi-master/grisbi-master/src/metatree.c:generic-api-key:4031
+cbed51d4e80a18b215ab5841e10320518103a978:models/skrooge-26.1.20/skrooge-26.1.20/plugins/skrooge/skrooge_categories/fr/plan_comptable.qif:generic-api-key:46
+cbed51d4e80a18b215ab5841e10320518103a978:models/skrooge-26.1.20/skrooge-26.1.20/plugins/skrooge/skrooge_categories/fr/plan_comptable.qif:generic-api-key:50
+cbed51d4e80a18b215ab5841e10320518103a978:models/skrooge-26.1.20/skrooge-26.1.20/plugins/skrooge/skrooge_categories/fr/plan_comptable.qif:generic-api-key:54
