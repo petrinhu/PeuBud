@@ -128,7 +128,13 @@ def pedidos_desde(base: str, leitores: dict[str, str]) -> set[str]:
     return set().union(*(testes_de(nome, leitores) for nome in mudados(f"{base}..HEAD")))
 
 
-def avaliar(trabalho: str) -> tuple[str, str, str]:
+def verdes() -> list[dict]:
+    """The latest runs that ended green, `final` included."""
+    return json.loads(rodar("gh", "run", "list", "--workflow", "ci.yml", "--limit", "100",
+                            "--status", "success", "--json", "databaseId,headSha,event"))
+
+
+def avaliar(trabalho: str, *linha: str) -> tuple[str, str, str]:
     """(`testes` value, reason, proven commit) for a job, from the proofs of that same job."""
     rodadas: dict[str, list[int]] = {}
     @functools.cache
@@ -142,8 +148,7 @@ def avaliar(trabalho: str) -> tuple[str, str, str]:
     try:
         if rodar("git", "rev-parse", "--is-shallow-repository").strip() != "false":
             raise RodaTudo("shallow clone")
-        for r in json.loads(rodar("gh", "run", "list", "--workflow", "ci.yml", "--limit", "100",
-                                  "--status", "success", "--json", "databaseId,headSha,event")):
+        for r in verdes():
             if r["event"] != "schedule":
                 rodadas.setdefault(r["headSha"], []).append(r["databaseId"])
         leitores = ler_leitores()
@@ -154,7 +159,8 @@ def avaliar(trabalho: str) -> tuple[str, str, str]:
                 continue
             if not pedidos and any(map(passou, rodadas[commit])):
                 return "", f"already proven at {commit}", commit
-        for commit in filter(rodadas.get, rodar("git", "rev-list", "--first-parent", "@").split()):
+        # A merge that reused a proof tested nothing: in a PR, the base is the commit it reused.
+        for commit in filter(rodadas.get, rodar("git", "rev-list", *linha, "HEAD").split()):
             if any(map(passou, rodadas[commit])):
                 pedidos = pedidos_desde(commit, leitores)
                 if "tudo" in pedidos:
@@ -170,12 +176,21 @@ def avaliar(trabalho: str) -> tuple[str, str, str]:
 
 def quer_cve(evento: str, ref: str, base: str) -> bool:
     """Never looks at proofs: the vulnerability database changes without the code changing."""
-    if evento not in ("push", "pull_request") or ref.startswith("refs/tags/") or not base:
+    if ref.startswith("refs/tags/") or evento != "push" and (evento != "pull_request" or not base):
         return True
     try:
+        if evento == "push":
+            diaria = rodar("gh", "run", "list", "--workflow", "ci.yml", "--event", "schedule",
+                           "--limit", "1", "--json", "conclusion")
+            if any(r["conclusion"] != "success" for r in json.loads(diaria)):
+                return True  # a flaw published after the last green push
+            # Since the last green push: a text after a red one must not look green.
+            bons = {r["headSha"] for r in verdes() if r["event"] != "pull_request"}
+            base = next(filter(bons.__contains__,
+                               rodar("git", "rev-list", "--first-parent", "HEAD^").split()))
         return any(casa(nome, CVE) or (evento == "push" and not eh_texto(nome))
                    for nome in mudados(f"{base}...HEAD"))
-    except Exception:  # new branch, rewritten history: runs
+    except Exception:  # no green push, unknown base, API down: runs
         return True
 
 
@@ -185,9 +200,10 @@ def decidir(env) -> dict[str, str]:
     if evento in ("schedule", "workflow_dispatch"):  # the daily run is only for the CVE check
         testes, motivo, base = "" if evento == "schedule" else "tudo", evento, ""
     else:
-        testes, motivo, base = avaliar("testes")
+        principal = ("--first-parent",) if evento == "push" else ()  # main: only its own line
+        testes, motivo, base = avaliar("testes", *principal)
     if evento == "push":  # ci.yml limits it to the main branch and tags
-        pedidos, porque, _ = avaliar("fechamento")
+        pedidos, porque, _ = avaliar("fechamento", *principal)
         fecha, motivo = bool(pedidos), f"{motivo}; fechamento: {porque}"
     return {"testes": testes or "false", "fechamento": "true" if fecha and TEM_FECHAMENTO else "false",
             "cve": "true" if quer_cve(evento, ref, env.get("BASE", "")) else "false",
