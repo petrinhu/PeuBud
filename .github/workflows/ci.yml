@@ -91,15 +91,17 @@ jobs:
           key: ccache-u2604-${{ github.run_id }}
       - name: Tests
         run: ctest --test-dir build --output-on-failure --no-tests=error -j4
-      # A test that skips itself counts as passed: say which ones, on every run.
-      - name: Skipped tests
+      # A test that skips itself counts as passed for ctest. Here none has a reason to skip: list
+      # them and fail. A reason that appears one day goes here, as a pattern with a comment.
+      - name: No skipped tests
         if: always()
         run: |
-          log=build/Testing/Temporary/LastTest.log
+          skipped=$(grep -h '^SKIP' build/Testing/Temporary/LastTest.log || [ $? -eq 1 ]) # 2: no log
           {
-            echo "### Tests that skipped themselves: $(grep -c '^SKIP' "$log" || true)"
-            grep '^SKIP' "$log" | sed 's/^/    /' || true
+            echo "### Tests that skipped themselves: $(grep -c . <<<"$skipped" || true)"
+            sed 's/^/    /' <<<"$skipped"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -z "$skipped" ]
 
   final:
     needs: [modo, cve, testes]
