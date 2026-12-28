@@ -1,0 +1,114 @@
+# Minimal CI: compiles and tests what changed since the last proven commit; in doubt, everything.
+# Markdown compiles nothing, except README.md, which goes into the packages. Secrets have their own workflow
+# (secret-scan.yml), which runs on every push. In a branch protection, require only `final`.
+name: CI
+
+# redesign-ui is the default branch and the one with the work; main is an old point of its history.
+on:
+  push: {branches: [redesign-ui, main], tags: ["v*"]}
+  pull_request: {branches: [redesign-ui, main]}
+  schedule:
+    - cron: "17 6 * * *" # daily, UTC: only the CVE check, no build
+  workflow_dispatch:
+
+permissions: {contents: read}
+
+# A new push cancels the previous run of the same PR. Branch, tag and manual runs are never cancelled.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+# Every checkout uses the commit of the branch, not the merge that GitHub simulates: the commit
+# recorded in the run is then exactly the tree tested, which ci_modo.py relies on. The merge is
+# tested by the push to the branch. Never expand an expression inside `run:`; pass it by `env:`.
+jobs:
+  modo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {contents: read, actions: read}
+    outputs:
+      testes: ${{ steps.decidir.outputs.testes }}
+      fechamento: ${{ steps.decidir.outputs.fechamento }}
+      cve: ${{ steps.decidir.outputs.cve }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}", fetch-depth: 0}
+      - id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 .github/ci_modo.py decidir
+
+  # Known vulnerabilities in the third-party code that CMake downloads. The libraries of the
+  # system (Qt, OpenSSL, libsodium) are not in the repository: the distribution updates them.
+  cve:
+    needs: modo
+    if: needs.modo.outputs.cve == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - run: .github/cve_pins.sh CMakeLists.txt
+
+  testes:
+    needs: modo
+    if: needs.modo.outputs.testes != 'false' # empty is a lost answer: runs everything
+    runs-on: ubuntu-26.04 # fixed: XLSX needs Qt 6.9 or newer, and 24.04 has 6.4
+    timeout-minutes: 30
+    env:
+      CCACHE_MAXSIZE: 500M
+      QT_QPA_PLATFORM: offscreen # the runner has no display
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends ccache ninja-build pkg-config \
+            qt6-base-dev qt6-base-private-dev qt6-charts-dev qt6-tools-dev qt6-tools-dev-tools \
+            qt6-l10n-tools libqt6sql6-sqlite libpoppler-qt6-dev libssl-dev libsecret-1-dev \
+            libsodium-dev libsqlite3-dev libgl-dev
+      # Outside the source tree: test_package_source_gate packs that tree and limits its size.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-u2604-${{ github.run_id }}
+          restore-keys: ccache-u2604-
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build build
+      # Before the tests: a red test must not throw away a full compilation.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-u2604-${{ github.run_id }}
+      - name: Tests
+        run: ctest --test-dir build --output-on-failure --no-tests=error -j4
+      # A test that skips itself counts as passed: say which ones, on every run.
+      - name: Skipped tests
+        if: always()
+        run: |
+          log=build/Testing/Temporary/LastTest.log
+          {
+            echo "### Tests that skipped themselves: $(grep -c '^SKIP' "$log" || true)"
+            grep '^SKIP' "$log" | sed 's/^/    /' || true
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  final:
+    needs: [modo, cve, testes]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}"}
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: python3 .github/ci_modo.py conferir
