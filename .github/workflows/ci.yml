@@ -73,7 +73,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends ccache ninja-build pkg-config \
             qt6-base-dev qt6-base-private-dev qt6-charts-dev qt6-tools-dev qt6-tools-dev-tools \
             qt6-l10n-tools libqt6sql6-sqlite libpoppler-qt6-dev libssl-dev libsecret-1-dev \
-            libsodium-dev libsqlite3-dev libgl-dev
+            libsodium-dev libsqlite3-dev libgl-dev \
+            dbus-daemon gnome-keyring libglib2.0-bin xauth xvfb
       # Outside the source tree: test_package_source_gate packs that tree and limits its size.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -89,14 +90,26 @@ jobs:
         with:
           path: ~/.cache/ccache
           key: ccache-u2604-${{ github.run_id }}
+      # The credential vault, login and migration tests need a Secret Service: a throwaway session
+      # bus with a keyring of its own, unlocked by a password that nobody keeps.
       - name: Tests
-        run: ctest --test-dir build --output-on-failure --no-tests=error -j4
+        run: |
+          dbus-run-session -- bash -euo pipefail -c '
+            openssl rand -hex 32 | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            gdbus wait --session --timeout 20 org.freedesktop.secrets
+            ctest --test-dir build --output-on-failure --no-tests=error --timeout 120 -j4 -E "^test_sidebar_repro$"
+          '
+      # It reads pixels and skips itself on the offscreen platform, which CMake fixes for ctest.
+      - name: Test on a virtual screen
+        run: |
+          QT_QPA_PLATFORM=xcb timeout 120 xvfb-run -a -s "-screen 0 1280x1024x24" \
+            build/tests/test_sidebar_repro | tee build/Testing/Temporary/LastTest.screen.log
       # A test that skips itself counts as passed for ctest. Here none has a reason to skip: list
       # them and fail. A reason that appears one day goes here, as a pattern with a comment.
       - name: No skipped tests
         if: always()
         run: |
-          skipped=$(grep -h '^SKIP' build/Testing/Temporary/LastTest.log || [ $? -eq 1 ]) # 2: no log
+          skipped=$(grep -h '^SKIP' build/Testing/Temporary/LastTest{,.screen}.log || [ $? -eq 1 ]) # 2: no log
           {
             echo "### Tests that skipped themselves: $(grep -c . <<<"$skipped" || true)"
             sed 's/^/    /' <<<"$skipped"
