@@ -34,6 +34,7 @@ jobs:
       testes: ${{ steps.decidir.outputs.testes }}
       fechamento: ${{ steps.decidir.outputs.fechamento }}
       cve: ${{ steps.decidir.outputs.cve }}
+      base: ${{ steps.decidir.outputs.base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: "${{ github.event.pull_request.head.sha || github.sha }}", fetch-depth: 0}
@@ -90,6 +91,11 @@ jobs:
         with:
           path: ~/.cache/ccache
           key: ccache-u2604-${{ github.run_id }}
+      - name: Compiler cache for the job `cache`
+        if: github.event_name == 'pull_request'
+        continue-on-error: true # it only saves time
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: ccache, path: ~/.cache/ccache, retention-days: 7, compression-level: 0, overwrite: true}
       # The credential vault, login and migration tests need a Secret Service: a throwaway session
       # bus with a keyring of its own, unlocked by a password that nobody keeps.
       - name: Tests
@@ -115,6 +121,37 @@ jobs:
             sed 's/^/    /' <<<"$skipped"
           } | tee -a "$GITHUB_STEP_SUMMARY"
           [ -z "$skipped" ]
+
+  # A PR reads only its own compiler cache and the one of the default branch, and a merge that reuses
+  # a proof compiles nothing there. So the cache of the proven run is copied to the default branch.
+  # Anyone can fill the artifact of a PR from a fork: only runs of this repository count. This job
+  # stays out of `final`, and its failure does not void the proof of the run: it only saves time.
+  cache:
+    needs: modo
+    if: github.ref == 'refs/heads/redesign-ui' && github.event_name == 'push' && needs.modo.outputs.testes == 'false'
+    runs-on: ubuntu-26.04 # as in `testes`: a cache is only found from the same path
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions: {actions: read}
+    steps:
+      - id: baixar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ needs.modo.outputs.base }} # the proven commit
+        run: |
+          rodada=$(gh api "repos/$GH_REPO/actions/artifacts?name=ccache&per_page=100" --jq '
+            [.artifacts[] | select(.expired | not) | .workflow_run
+             | select(.head_sha == env.BASE and .head_repository_id == .repository_id) | .id][0] // empty')
+          echo "proven commit $BASE, run with its cache: ${rodada:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -n "$rodada" ] || exit 0
+          gh run download "$rodada" --name ccache --dir ~/.cache/ccache
+          echo "rodada=$rodada" >> "$GITHUB_OUTPUT"
+      - if: steps.baixar.outputs.rodada
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ccache
+          key: ccache-u2604-${{ steps.baixar.outputs.rodada }}
 
   final:
     needs: [modo, cve, testes]
