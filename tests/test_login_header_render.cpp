@@ -22,7 +22,6 @@ class TestLoginHeaderRender : public QObject {
 
 private slots:
     void initTestCase();
-    void iconLabelExiste();
     void iconPixmapNaoNulo();
     void tituloTextoRemovido();
     void taglinePresente();
@@ -33,14 +32,6 @@ private slots:
 void TestLoginHeaderRender::initTestCase()
 {
     Theme::aplicar();
-}
-
-void TestLoginHeaderRender::iconLabelExiste()
-{
-    Theme::setMode(Theme::ThemeMode::Light);
-    LoginDialog dlg;
-    auto *lbl = dlg.findChild<QLabel *>(QStringLiteral("loginIcon"));
-    QVERIFY2(lbl, "QLabel#loginIcon nao encontrado — icone de cabecalho ausente (#186)");
 }
 
 void TestLoginHeaderRender::iconPixmapNaoNulo()

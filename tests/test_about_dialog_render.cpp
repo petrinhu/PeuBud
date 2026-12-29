@@ -85,19 +85,12 @@ class TestAboutDialogRender : public QObject {
     Q_OBJECT
 
 private slots:
-    void renderNaoNulo();
     void semAlegacaoAgplFalsaNosLabels();
     void criptoAtivaAeadArgon2idDescrita();
     void aesCbcSoAparecemQualificadaComoLegado();
     void gateRegexFonteCppSemTextoFalso();
     void gateRegexTraducaoEnSemTextoFalso();
 };
-
-void TestAboutDialogRender::renderNaoNulo()
-{
-    AboutDialog dlg;
-    QVERIFY2(&dlg != nullptr, "AboutDialog nao construiu");
-}
 
 void TestAboutDialogRender::semAlegacaoAgplFalsaNosLabels()
 {

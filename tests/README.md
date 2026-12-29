@@ -16,7 +16,7 @@ ctest --test-dir build --output-on-failure
 
 ## Adicionar um teste novo
 
-1. Criar `tests/test_<nome>.cpp` no padrão do `test_canary.cpp` (classe `QObject`, slots `private`, `QTEST_GUILESS_MAIN`).
+1. Criar `tests/test_<nome>.cpp` no padrão do `test_finance_engine.cpp` (classe `QObject`, slots `private`, `QTEST_GUILESS_MAIN`).
 2. Adicionar uma linha em `tests/CMakeLists.txt`:
    ```cmake
    peubud_add_test(test_<nome>)
