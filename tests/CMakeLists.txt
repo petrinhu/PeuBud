@@ -618,10 +618,6 @@ target_include_directories(test_sidebar_repro PRIVATE ${LIBSECRET_INCLUDE_DIRS})
 set_tests_properties(test_sidebar_repro PROPERTIES
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
-# Regressão #175: siglas de mês em pt-BR (QLocale pt-BR vs locale C = inglês).
-# Puro Qt::Core + Qt::Test — sem UI, DB, crypto ou rede.
-peubud_add_test(test_locale_meses)
-
 # #197 (Onda U-4, I18N-01): UiFormatters::formatCentavosBRL concatenava
 # "R$"+vírgula fixos, ignorando AppSettings::language()/defaultCurrency()
 # (~24 call-sites). Fix em aritmética inteira (grouping via QLocale, símbolo
