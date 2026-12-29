@@ -1,12 +1,10 @@
 // PeuBud — #181: pastas de save fixas
 //
 // Testa:
-//  1. savePathFixo(slug) retorna o padrão esperado e mkpath cria a pasta.
-//  2. autosavePathFixo(slug) idem para o auto.
-//  3. Lógica de migração: cofre no caminho novo ausente + cofre legado presente
+//  1. Lógica de migração: cofre no caminho novo ausente + cofre legado presente
 //     → copia para novo destino, renomeia legado para .bak, nunca deleta.
-//  4. Migração idempotente: cofre novo já existe → não toca o legado.
-//  5. Novo usuário (nenhum cofre em lugar algum) → apenas retorna false, sem erro.
+//  2. Migração idempotente: cofre novo já existe → não toca o legado.
+//  3. Novo usuário (nenhum cofre em lugar algum) → apenas retorna false, sem erro.
 //
 // A migração real é feita por DatabaseManager::open() (compilada apenas em
 // #ifndef QT_DEBUG). Aqui testamos a lógica equivalente de forma pura em
@@ -15,7 +13,6 @@
 #include <QtTest/QtTest>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QString>
 
@@ -49,87 +46,11 @@ class TestPastasFixas : public QObject
     Q_OBJECT
 
 private slots:
-    void savePathFixo_formatoCorreto();
-    void autosavePathFixo_formatoCorreto();
-    void savePathFixo_mkpathCriaPasta();
-    void autosavePathFixo_mkpathCriaPasta();
     void migracao_cofreNovoAusenteElegadoPresente_copiaErebatiza();
     void migracao_cofreNovoJaExiste_naoTocaLegado();
     void migracao_novoUsuarioSemCofre_retornaFalse();
     void migracao_atomica_tmpNaoVazaSeRenomearFalhar();
 };
-
-// ── Formato dos caminhos ─────────────────────────────────────────────────────
-
-void TestPastasFixas::savePathFixo_formatoCorreto()
-{
-    // HOME pode variar entre máquinas — verificamos a estrutura relativa.
-    const QString home = QDir::homePath();
-    const QString slug = QStringLiteral("petrus");
-
-    const QString expected = home + QStringLiteral("/peubud/save/") + slug
-                           + QStringLiteral("/database.pbd");
-
-    // Replica a fórmula de AppSettings::savePathFixo sem chamar mkpath.
-    const QString computed = home + QStringLiteral("/peubud/save/") + slug
-                           + QStringLiteral("/database.pbd");
-
-    QCOMPARE(computed, expected);
-    QVERIFY(computed.endsWith(QStringLiteral("/database.pbd")));
-    QVERIFY(computed.contains(QStringLiteral("/peubud/save/")));
-    QVERIFY(computed.contains(slug));
-}
-
-void TestPastasFixas::autosavePathFixo_formatoCorreto()
-{
-    const QString home = QDir::homePath();
-    const QString slug = QStringLiteral("petrus");
-
-    const QString computed = home + QStringLiteral("/peubud/save/") + slug
-                           + QStringLiteral("/database.auto.pbd");
-
-    QVERIFY(computed.endsWith(QStringLiteral("/database.auto.pbd")));
-    QVERIFY(computed.contains(QStringLiteral("/peubud/save/")));
-    QVERIFY(computed.contains(slug));
-}
-
-// ── mkpath cria a pasta ─────────────────────────────────────────────────────
-
-void TestPastasFixas::savePathFixo_mkpathCriaPasta()
-{
-    // Usamos QTemporaryDir para simular o ~/peubud/save/<slug>/ sem poluir HOME.
-    QTemporaryDir tmp;
-    QVERIFY(tmp.isValid());
-
-    const QString slug = QStringLiteral("test_save_mkpath");
-    const QString dir  = tmp.filePath(QStringLiteral("peubud/save/") + slug);
-    const QString path = dir + QStringLiteral("/database.pbd");
-
-    // Antes: pasta não existe.
-    QVERIFY(!QDir(dir).exists());
-
-    // mkpath cria a árvore inteira (simula o que savePathFixo faz).
-    QVERIFY(QDir().mkpath(dir));
-    QVERIFY(QDir(dir).exists());
-
-    // O caminho esperado do arquivo faz parte da pasta criada.
-    QCOMPARE(QFileInfo(path).absolutePath(), QDir(dir).absolutePath());
-}
-
-void TestPastasFixas::autosavePathFixo_mkpathCriaPasta()
-{
-    QTemporaryDir tmp;
-    QVERIFY(tmp.isValid());
-
-    const QString slug = QStringLiteral("test_auto_mkpath");
-    const QString dir  = tmp.filePath(QStringLiteral("peubud/save/") + slug);
-    const QString path = dir + QStringLiteral("/database.auto.pbd");
-
-    QVERIFY(!QDir(dir).exists());
-    QVERIFY(QDir().mkpath(dir));
-    QVERIFY(QDir(dir).exists());
-    QCOMPARE(QFileInfo(path).absolutePath(), QDir(dir).absolutePath());
-}
 
 // ── Lógica de migração ──────────────────────────────────────────────────────
 

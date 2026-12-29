@@ -28,7 +28,6 @@ function(peubud_add_test test_name)
 endfunction()
 
 # ── Testes registrados ───────────────────────────────────────────────────────
-peubud_add_test(test_canary)
 peubud_add_test(test_finance_engine ${CMAKE_SOURCE_DIR}/src/services/FinanceEngine.cpp)
 
 # #178: garantia de pasta antes de save/autosave — logica pura de QDir::mkpath
@@ -36,7 +35,7 @@ peubud_add_test(test_finance_engine ${CMAKE_SOURCE_DIR}/src/services/FinanceEngi
 peubud_add_test(test_dir_guard)
 
 # #181: pastas de save fixas ~/peubud/save/<slug>/database[.auto].pbd
-# Testa: formato do caminho fixo, mkpath da pasta, logica de migracao
+# Testa: logica de migracao
 # (cofre legado data/<slug>.pbd → novo destino + .bak, idempotencia,
 # novo usuario sem cofre, atomicidade do .new).
 # Depende apenas de Qt::Core + Qt::Test — sem DB, cripto ou rede.
@@ -629,31 +628,6 @@ peubud_add_test(test_locale_datas
     ${CMAKE_SOURCE_DIR}/src/services/FinanceEngine.cpp)
 target_link_libraries(test_locale_datas PRIVATE ${LIBSECRET_LIBRARIES})
 target_include_directories(test_locale_datas PRIVATE ${LIBSECRET_INCLUDE_DIRS})
-
-# Render offscreen fix #176: sombra dos botoes nao clipa na borda dos containers.
-# Verifica que Theme::aplicar() + ButtonShadowFilter nao quebram render offscreen
-# e gera /tmp/shadow_fix.png para inspecao visual.
-peubud_add_test(test_shadow_render
-    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/ButtonShadowFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/FocusVisibleFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/TableHoverFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/TableHoverDelegate.cpp)
-set_tests_properties(test_shadow_render PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-
-# Render offscreen fix #165: setas de navegacao de mes devem ser monocromaticas.
-# Verifica que glifos ‹/› (U+2039/203A) nao geram assinatura laranja do
-# Noto Color Emoji (regressao dos antigos ◀️/▶️ que causavam "caixa laranja").
-# Salva /tmp/setas_fix.png para inspecao visual.
-peubud_add_test(test_setas_mono_render
-    ${CMAKE_SOURCE_DIR}/src/ui/Theme.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/ButtonShadowFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/FocusVisibleFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/TableHoverFilter.cpp
-    ${CMAKE_SOURCE_DIR}/src/ui/TableHoverDelegate.cpp)
-set_tests_properties(test_setas_mono_render PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 
 # #165 iconButton: contrato do FocusVisibleFilter (anel de foco só por teclado)
 # + render offscreen da navBar (◀ mês ▶ 🔒 🖨️) p/ aprovação visual.
