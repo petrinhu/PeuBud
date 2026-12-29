@@ -6,9 +6,11 @@
 //  2. Migração idempotente: cofre novo já existe → não toca o legado.
 //  3. Novo usuário (nenhum cofre em lugar algum) → apenas retorna false, sem erro.
 //
-// A migração real é feita por DatabaseManager::open() (compilada apenas em
-// #ifndef QT_DEBUG). Aqui testamos a lógica equivalente de forma pura em
-// QTemporaryDir para verificar o contrato sem precisar do ciclo de cripto.
+// Chama a função REAL, migrarCofreSeNecessario() de DatabaseManager.cpp, a mesma
+// que DatabaseManager::open() usa. Ela é interna ao arquivo (namespace anônimo,
+// #ifndef QT_DEBUG): por isso o teste inclui o .cpp, e o alvo define QT_NO_DEBUG
+// e NÃO lista DatabaseManager.cpp nas fontes. Só mexe em arquivos de um
+// QTemporaryDir: não abre banco, HOME nem chaveiro.
 
 #include <QtTest/QtTest>
 #include <QDir>
@@ -16,30 +18,7 @@
 #include <QTemporaryDir>
 #include <QString>
 
-// Replica a lógica de migrarCofreSeNecessario() de DatabaseManager.cpp
-// para teste isolado (a função real fica atrás de #ifndef QT_DEBUG).
-static bool migrarCofreSeNecessario_testavel(const QString &pbdPathNovo,
-                                              const QString &pbdPathLegado)
-{
-    if (QFile::exists(pbdPathNovo))
-        return true;
-
-    if (!QFile::exists(pbdPathLegado))
-        return false;
-
-    const QString tmpNovo = pbdPathNovo + QStringLiteral(".new");
-    if (!QFile::copy(pbdPathLegado, tmpNovo))
-        return false;
-    if (!QFile::rename(tmpNovo, pbdPathNovo)) {
-        QFile::remove(tmpNovo);
-        return false;
-    }
-
-    const QString bakPath = pbdPathLegado + QStringLiteral(".bak");
-    QFile::rename(pbdPathLegado, bakPath); // best-effort; não fatal se falhar
-
-    return true;
-}
+#include "core/database/DatabaseManager.cpp"
 
 class TestPastasFixas : public QObject
 {
@@ -88,7 +67,7 @@ void TestPastasFixas::migracao_cofreNovoAusenteElegadoPresente_copiaErebatiza()
     QVERIFY(!QFile::exists(bakPath));
 
     // Executa migração.
-    const bool ok = migrarCofreSeNecessario_testavel(pbdNovo, pbdLegado);
+    const bool ok = migrarCofreSeNecessario(pbdNovo, pbdLegado);
     QVERIFY(ok);
 
     // Cofre novo foi criado com o mesmo conteúdo.
@@ -139,7 +118,7 @@ void TestPastasFixas::migracao_cofreNovoJaExiste_naoTocaLegado()
         f.write(QByteArrayLiteral("dados_legados"));
     }
 
-    const bool ok = migrarCofreSeNecessario_testavel(pbdNovo, pbdLegado);
+    const bool ok = migrarCofreSeNecessario(pbdNovo, pbdLegado);
     QVERIFY(ok); // retorna true (cofre novo existe)
 
     // Cofre novo intacto, legado intacto (migração não tocou em nada).
@@ -178,7 +157,7 @@ void TestPastasFixas::migracao_novoUsuarioSemCofre_retornaFalse()
     QVERIFY(!QFile::exists(pbdNovo));
     QVERIFY(!QFile::exists(pbdLegado));
 
-    const bool ok = migrarCofreSeNecessario_testavel(pbdNovo, pbdLegado);
+    const bool ok = migrarCofreSeNecessario(pbdNovo, pbdLegado);
     QVERIFY(!ok); // novo usuário — banco começa vazio (correto)
 
     // Nada foi criado indevidamente.
@@ -215,7 +194,7 @@ void TestPastasFixas::migracao_atomica_tmpNaoVazaSeRenomearFalhar()
         f.write(QByteArrayLiteral("dados"));
     }
 
-    const bool ok = migrarCofreSeNecessario_testavel(pbdNovo, pbdLegado);
+    const bool ok = migrarCofreSeNecessario(pbdNovo, pbdLegado);
 
     // Migração falha (rename impossível).
     // O importante: .new não deve ter ficado no disco.

@@ -38,8 +38,27 @@ peubud_add_test(test_dir_guard)
 # Testa: logica de migracao
 # (cofre legado data/<slug>.pbd → novo destino + .bak, idempotencia,
 # novo usuario sem cofre, atomicidade do .new).
-# Depende apenas de Qt::Core + Qt::Test — sem DB, cripto ou rede.
-peubud_add_test(test_pastas_fixas)
+# O teste inclui DatabaseManager.cpp para chamar a funcao real, interna ao
+# arquivo: por isso ele nao aparece nas fontes. O resto e so para o link.
+# QT_NO_DEBUG: a funcao so existe no ramo release (ver test_db_durabilidade).
+peubud_add_test(test_pastas_fixas
+    ${CMAKE_SOURCE_DIR}/src/core/crypto/VaultFile.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/crypto/SodiumCryptoService.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/crypto/AesCryptoService.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/crypto/KeyDerivation.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/settings/AppSettings.cpp
+    ${CMAKE_SOURCE_DIR}/src/core/secret/SecretStoreService.cpp
+    ${CMAKE_SOURCE_DIR}/src/services/ParcelaService.cpp
+    ${CMAKE_SOURCE_DIR}/src/services/FinanceEngine.cpp)
+target_compile_definitions(test_pastas_fixas PRIVATE QT_NO_DEBUG)
+target_link_libraries(test_pastas_fixas PRIVATE
+    OpenSSL::SSL
+    OpenSSL::Crypto
+    ${LIBSODIUM_LIBRARIES}
+    ${LIBSECRET_LIBRARIES})
+target_include_directories(test_pastas_fixas PRIVATE
+    ${LIBSODIUM_INCLUDE_DIRS}
+    ${LIBSECRET_INCLUDE_DIRS})
 
 # #192 (Onda U, DIST-03/SEC-02): .db de trabalho em local FIXO
 # (QStandardPaths::AppDataLocation), nao mais "data/" relativo ao CWD do
