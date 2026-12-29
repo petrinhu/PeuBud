@@ -166,7 +166,7 @@ void TestPastasFixas::migracao_novoUsuarioSemCofre_retornaFalse()
 }
 
 // Garantia de atomicidade: .new não deve vazar se o rename para destino falhar.
-// Simula falha de rename colocando um diretório no lugar de pbdNovo.
+// Simula falha de rename com um link simbólico quebrado no lugar de pbdNovo.
 void TestPastasFixas::migracao_atomica_tmpNaoVazaSeRenomearFalhar()
 {
     QTemporaryDir tmp;
@@ -182,11 +182,12 @@ void TestPastasFixas::migracao_atomica_tmpNaoVazaSeRenomearFalhar()
 
     const QString pbdLegado = dirLeg + QStringLiteral("/") + slug
                             + QStringLiteral(".pbd");
-    // pbdNovo aponta para um subdiretório (impossível ser substituído por arquivo).
-    // Isso simula: QFile::rename(.new → pbdNovo) falha.
     const QString pbdNovo = dirNovo + QStringLiteral("/database.pbd");
-    // Criamos um diretório onde o arquivo deveria ir → rename falha.
-    QVERIFY(QDir().mkpath(pbdNovo));
+    // Link para um caminho inexistente: exists() dá false, então a função segue
+    // até a cópia, e QFile::rename(.new → pbdNovo) falha. Um diretório aqui
+    // faria a função sair na primeira checagem, sem criar o .new.
+    QVERIFY(QFile::link(tmp.filePath(QStringLiteral("ausente/x")), pbdNovo));
+    QVERIFY(!QFile::exists(pbdNovo));
 
     {
         QFile f(pbdLegado);
@@ -202,11 +203,9 @@ void TestPastasFixas::migracao_atomica_tmpNaoVazaSeRenomearFalhar()
     QVERIFY(!QFile::exists(tmpPath));
 
     // Legado continua intacto (nunca foi tocado se a cópia falhou).
-    // Nota: se QFile::copy para tmpPath falhou (destino é dir), legado permanece.
     QVERIFY(QFile::exists(pbdLegado));
 
-    // ok pode ser true ou false dependendo de como o FS lida com copy para dentro
-    // de dir — o que importa é que .new não vaza e legado não é deletado.
+    // O que importa é que .new não vaza e legado não é deletado.
     (void)ok;
 }
 
